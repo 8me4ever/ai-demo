@@ -1,0 +1,10 @@
+node_modules/
+.env
+.env.*
+!.env.example
+.d1/
+*.sqlite
+*.sqlite-*
+*.log
+*.tsbuildinfo
+.DS_Store

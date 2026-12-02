@@ -1,0 +1,221 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>客房照片对比测试</title>
+  <link rel="stylesheet" href="/demo.css">
+  <script type="module" src="/demo.js"></script>
+</head>
+<body>
+  <main>
+    <header class="page-header">
+      <div>
+        <h1>客房照片对比测试</h1>
+        <p>按检查项配对标准样片和现场照。</p>
+      </div>
+      <div class="mode" role="status" id="mode">正在连接本地 Demo</div>
+    </header>
+
+    <section id="access" hidden aria-labelledby="access-title">
+      <form id="access-form" class="access-form">
+        <label id="access-title" for="access-code">本地访问码</label>
+        <input id="access-code" type="password" autocomplete="off" required>
+        <button class="primary" type="submit">进入测试</button>
+      </form>
+    </section>
+    <p id="connection-error" role="alert" hidden></p>
+
+    <div class="model-settings">
+      <details id="foldx-settings" class="foldx-settings" hidden>
+        <summary>Fold-X API 凭证</summary>
+        <p id="foldx-credentials-note" class="status"></p>
+        <form id="foldx-form">
+          <div class="credential-fields">
+            <label for="foldx-token">API Token
+              <input id="foldx-token" type="password" autocomplete="new-password" spellcheck="false" maxlength="2048">
+            </label>
+            <label for="foldx-key">图像 Key
+              <input id="foldx-key" type="password" autocomplete="new-password" spellcheck="false" maxlength="2048">
+            </label>
+          </div>
+          <div class="actions">
+            <button class="primary" type="submit" id="foldx-save">保存到本次运行</button>
+            <button type="button" id="foldx-clear">清除凭证</button>
+            <button type="button" id="foldx-compare-probe" hidden>用合成图实测对比接口</button>
+          </div>
+        </form>
+        <p id="foldx-credentials-status" class="status" role="status"></p>
+        <p id="foldx-credentials-error" role="alert" hidden></p>
+        <p id="foldx-probe-result" class="status" role="status" hidden></p>
+      </details>
+
+      <details id="deepseek-settings" class="foldx-settings" hidden>
+        <summary>DeepSeek API 凭证</summary>
+        <p class="status" id="deepseek-status" role="status"></p>
+        <form id="deepseek-form">
+          <div class="credential-fields">
+            <label for="deepseek-key">DeepSeek API Key
+              <input id="deepseek-key" type="password" autocomplete="new-password" spellcheck="false" maxlength="2048" required>
+            </label>
+          </div>
+          <div class="actions">
+            <button class="primary" type="submit" id="deepseek-save">保存到本次运行</button>
+            <button type="button" id="deepseek-clear">清除</button>
+            <button type="button" id="deepseek-probe">用合成图试跑</button>
+          </div>
+        </form>
+        <p id="deepseek-error" role="alert" hidden></p>
+        <p id="deepseek-probe-result" class="status" role="status" hidden></p>
+      </details>
+    </div>
+
+    <section class="configuration" id="configuration" hidden aria-labelledby="config-title">
+      <div class="section-title">
+        <h2 id="config-title">检查项配置</h2>
+        <span id="case-title" class="status"></span>
+      </div>
+      <p id="config-summary"></p>
+      <div id="item-list" class="item-list" aria-label="选择检查项"></div>
+      <form id="check-standards" class="check-standards" hidden>
+        <div class="section-title">
+          <h3>当前项检查标准</h3>
+          <span id="standards-status" class="status" role="status"></span>
+        </div>
+        <div id="check-standards-fields" class="standards-fields"></div>
+        <label id="check-manual-field" class="standards-manual" for="check-manual-review">
+          <span id="check-manual-label">现场核对备注（选填）</span>
+          <textarea id="check-manual-review" rows="2" maxlength="300"></textarea>
+        </label>
+        <div class="actions">
+          <button type="submit" id="standards-save" class="primary" disabled>保存标准</button>
+          <button type="button" id="standards-cancel" disabled>取消修改</button>
+        </div>
+        <p id="standards-error" role="alert" hidden></p>
+      </form>
+    </section>
+
+    <div class="photos" id="photos" hidden>
+      <section aria-labelledby="reference-title">
+        <div class="section-title">
+          <h2 id="reference-title">标准样片</h2>
+          <span id="reference-state" class="status">未上传</span>
+        </div>
+        <div class="photo-frame">
+          <img id="reference-photo" alt="标准样片预览" hidden>
+          <p id="reference-empty">拍摄清洁后的同一区域</p>
+        </div>
+        <div class="actions">
+          <button type="button" id="reference-web-camera" hidden>拍摄样片</button>
+          <label id="reference-native-camera" class="button picker">拍摄样片<input type="file" id="reference-camera" accept="image/jpeg,image/png" capture="environment"></label>
+          <label class="button picker">选择样片<input type="file" id="reference-file" accept="image/jpeg,image/png"></label>
+          <button id="reference-upload" type="button" class="primary" disabled>上传样片</button>
+        </div>
+        <div class="subactions">
+          <button id="reference-refresh" type="button">刷新样片</button>
+          <button id="reference-clear" type="button" disabled>清除样片</button>
+        </div>
+        <p id="reference-error" role="alert" hidden></p>
+      </section>
+
+      <section aria-labelledby="scene-title">
+        <div class="section-title">
+          <h2 id="scene-title">保洁现场</h2>
+          <span id="check-kind" class="status"></span>
+        </div>
+        <p id="scene-state" class="status scene-state">未拍摄</p>
+        <div class="photo-frame">
+          <img id="scene-photo" alt="保洁现场照片预览" hidden>
+          <p id="scene-empty">使用与样片相同的角度和范围</p>
+        </div>
+        <div class="actions">
+          <button type="button" id="scene-web-camera" hidden>现场拍照</button>
+          <label id="scene-native-camera" class="button picker">现场拍照<input type="file" id="scene-camera" accept="image/jpeg,image/png" capture="environment"></label>
+          <label class="button picker">选择现场照<input type="file" id="scene-file" accept="image/jpeg,image/png"></label>
+          <button id="case-scene" type="button" hidden>载入案例现场照</button>
+        </div>
+        <div class="recognize">
+          <label for="truth">人工标注 <small>识别前选填</small></label>
+          <select id="truth">
+            <option value="">未标注</option>
+          </select>
+          <button id="analyze" type="button" class="primary" disabled>双图识别</button>
+        </div>
+        <div id="parallel-options" class="parallel-options" hidden>
+          <label><input id="parallel-models" type="checkbox" aria-describedby="parallel-note"> <span id="comparison-toggle-label">同时运行对照模型</span></label>
+          <p id="parallel-note" class="status"></p>
+        </div>
+        <p id="scene-error" role="alert" hidden></p>
+      </section>
+    </div>
+
+    <div id="results" class="photos details" hidden>
+      <section aria-labelledby="result-title" aria-live="polite">
+        <h2 id="result-title">本次识别</h2>
+        <div id="model-panels" class="model-panels">
+          <div>
+            <h3 id="primary-model-title" hidden></h3>
+            <p id="no-result">现场照片识别完成后，结果显示在这里。</p>
+            <div id="outcome" hidden>
+              <div class="score-line">
+                <p id="score" class="score"></p>
+                <p id="pass-state" class="pass-state"></p>
+              </div>
+              <p id="verdict" class="verdict"></p>
+              <p id="observation"></p>
+              <ul id="compare-checks" class="compare-checks" hidden></ul>
+              <dl class="evidence">
+                <div id="hair-quantity"><dt id="hair-quantity-label">可见毛发数量</dt><dd id="quantity"></dd></div>
+                <div id="hair-visibility"><dt>画面可见性</dt><dd id="visibility"></dd></div>
+                <div id="compare-confidence-row" hidden><dt>Fold-X 得分与阈值</dt><dd id="compare-confidence"></dd></div>
+                <div><dt>推理耗时</dt><dd id="latency"></dd></div>
+                <div><dt>人工对照</dt><dd id="comparison"></dd></div>
+              </dl>
+              <p class="request" id="request-id"></p>
+              <p class="request" id="provider-job" hidden></p>
+            </div>
+          </div>
+          <div id="comparison-model-outcome" hidden>
+            <h3 id="comparison-model-model-title">对照模型</h3>
+            <p id="comparison-model-error" role="alert" hidden></p>
+            <div id="comparison-model-result" hidden>
+              <div class="score-line">
+                <p id="comparison-model-score" class="score"></p>
+                <p id="comparison-model-pass" class="pass-state"></p>
+              </div>
+              <p id="comparison-model-verdict" class="verdict"></p>
+              <p id="comparison-model-observation"></p>
+              <dl class="evidence">
+                <div id="comparison-model-hair-row" hidden><dt>可见毛发数量</dt><dd id="comparison-model-hair"></dd></div>
+                <div><dt>推理耗时</dt><dd id="comparison-model-latency"></dd></div>
+                <div><dt>人工对照</dt><dd id="comparison-model-truth"></dd></div>
+              </dl>
+            </div>
+          </div>
+        </div>
+      </section>
+      <section aria-labelledby="metrics-title">
+        <h2 id="metrics-title">当前检查项统计</h2>
+        <p id="metrics-summary" aria-live="polite">完成 0 次 · 人工标注 0 次</p>
+        <dl class="evidence">
+          <div><dt id="true-positive-label">命中</dt><dd id="true-positive">0</dd></div>
+          <div><dt id="false-positive-label">误报</dt><dd id="false-positive">0</dd></div>
+          <div><dt id="false-negative-label">漏报</dt><dd id="false-negative">0</dd></div>
+          <div><dt id="true-negative-label">正确判无</dt><dd id="true-negative">0</dd></div>
+          <div><dt>无法确认</dt><dd id="uncertain-count">0</dd></div>
+          <div><dt>技术失败</dt><dd id="failure-count">0</dd></div>
+        </dl>
+      </section>
+    </div>
+  </main>
+  <dialog id="camera-dialog" aria-labelledby="camera-title">
+    <h2 id="camera-title">拍摄照片</h2>
+    <video id="camera-preview" autoplay playsinline muted></video>
+    <p id="camera-error" role="alert" hidden></p>
+    <div class="actions">
+      <button type="button" id="camera-close">关闭相机</button>
+      <button type="button" id="capture" class="primary" disabled>拍下照片</button>
+    </div>
+  </dialog>
+</body>
+</html>
